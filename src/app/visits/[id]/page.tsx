@@ -12,11 +12,16 @@ export default async function VisitDetailPage({ params }: { params: Promise<{ id
   const visit = await getVisitById(id);
   if (!visit) notFound();
 
-  const breakdownScores = [
+  // Grandma slices are square and thick — they aren't meant to fold. When one is
+  // entered with foldability 0, show N/A instead of a 0 that looks like a bad score.
+  // (A grandma slice given a real foldability score still shows that score.)
+  const foldabilityNA = /grandma/i.test(visit.sliceType) && Number(visit.scoreFoldability) === 0;
+
+  const breakdownScores: { label: string; value: number | null }[] = [
     { label: "Dough", value: visit.scoreDough },
     { label: "Sauce", value: visit.scoreSauce },
     { label: "Cheese", value: visit.scoreCheese },
-    { label: "Foldability", value: visit.scoreFoldability },
+    { label: "Foldability", value: foldabilityNA ? null : visit.scoreFoldability },
   ];
 
   return (
@@ -52,16 +57,24 @@ export default async function VisitDetailPage({ params }: { params: Promise<{ id
               <div key={s.label}>
                 <div className="flex items-center justify-between mb-1">
                   <span className="text-sm font-medium">{s.label}</span>
-                  <span className="text-sm text-warm-muted">{Number(s.value).toFixed(1)}/10.0</span>
+                  <span className="text-sm text-warm-muted">
+                    {s.value === null ? "N/A" : `${Number(s.value).toFixed(1)}/10.0`}
+                  </span>
                 </div>
-                <div className="w-full bg-gray-200 rounded-full h-5 relative">
-                  <div
-                    className="bg-accent h-5 rounded-full transition-all flex items-center justify-end"
-                    style={{ width: `${(s.value / 10) * 100}%` }}
-                  >
-                    <span className="text-sm leading-none -mr-3 w-6 h-6 flex items-center justify-center rounded-full bg-white border-2 border-yellow-400 shadow-sm">🍕</span>
+                {s.value === null ? (
+                  <div className="w-full bg-gray-100 border border-dashed border-gray-300 rounded-full h-5 flex items-center justify-center">
+                    <span className="text-xs text-warm-muted">Grandma slices aren&apos;t meant to fold</span>
                   </div>
-                </div>
+                ) : (
+                  <div className="w-full bg-gray-200 rounded-full h-5 relative">
+                    <div
+                      className="bg-accent h-5 rounded-full transition-all flex items-center justify-end"
+                      style={{ width: `${(s.value / 10) * 100}%` }}
+                    >
+                      <span className="text-sm leading-none -mr-3 w-6 h-6 flex items-center justify-center rounded-full bg-white border-2 border-yellow-400 shadow-sm">🍕</span>
+                    </div>
+                  </div>
+                )}
               </div>
             ))}
           </div>

@@ -4,12 +4,19 @@ const ADMIN_USER = "Blake Levenson";
 const ADMIN_PASS = process.env.ADMIN_PASSWORD || "I like pizza";
 const ADMIN_EMAIL = "admin@foldable.com";
 
+// Phone keyboards often add a trailing space (after picking a suggested word),
+// double spaces, or change capitalization. Normalize both sides before comparing
+// so a correctly typed login isn't rejected for invisible differences.
+function normalize(value: unknown): string {
+  return String(value ?? "").trim().replace(/\s+/g, " ").toLowerCase();
+}
+
 export async function POST(req: NextRequest) {
   const body = await req.json();
   const { action, username, password, email } = body;
 
   if (action === "login") {
-    if (username === ADMIN_USER && password === ADMIN_PASS) {
+    if (normalize(username) === normalize(ADMIN_USER) && normalize(password) === normalize(ADMIN_PASS)) {
       const res = NextResponse.json({ ok: true, username: ADMIN_USER });
       res.cookies.set("admin_session", "authenticated", {
         httpOnly: true,
