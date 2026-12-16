@@ -12,6 +12,36 @@ type Visit = {
 };
 
 const STYLES = ["New York", "Margherita", "Neapolitan", "Grandma"];
+const OTHER = "Other";
+
+/**
+ * Style dropdown with an "Other" option. Picking Other reveals a text box for
+ * the actual style (e.g. "Sicilian"); left blank, it saves as "Other".
+ * A saved style that isn't in the list opens as Other with the name filled in.
+ * Remounts with the form (form has a key), so `initial` is re-read on each edit.
+ */
+function StyleField({ initial, className }: { initial: string; className: string }) {
+  const isCustom = initial !== "" && !STYLES.includes(initial);
+  const [choice, setChoice] = useState(isCustom ? OTHER : initial);
+  return (
+    <>
+      <select name="sliceType" required value={choice} onChange={(e) => setChoice(e.target.value)} className={className}>
+        <option value="" disabled>Select style</option>
+        {STYLES.map((s) => <option key={s} value={s}>{s}</option>)}
+        <option value={OTHER}>Other</option>
+      </select>
+      {choice === OTHER && (
+        <input
+          name="otherStyle"
+          defaultValue={isCustom && initial !== OTHER ? initial : ""}
+          placeholder="What style? (e.g. Sicilian)"
+          className={`${className} mt-2`}
+          autoFocus
+        />
+      )}
+    </>
+  );
+}
 
 export default function AdminPage() {
   const router = useRouter();
@@ -86,13 +116,9 @@ export default function AdminPage() {
 
   function loadData() {
     fetch("/api/shops").then((r) => r.json()).then(setShops);
-    Promise.all(
-      STYLES.map((s) => fetch(`/api/search?q=${encodeURIComponent(s)}`).then((r) => r.json()))
-    ).then((results) => {
-      const all = results.flat();
-      const unique = Array.from(new Map(all.map((v: Visit) => [v.id, v])).values());
-      setVisits(unique as Visit[]);
-    });
+    // Load every visit (not a search per style), so slices with a custom
+    // "Other" style still show up in the edit/delete list.
+    fetch("/api/visits").then((r) => r.json()).then(setVisits);
   }
 
   async function handleLogout() {
@@ -112,7 +138,10 @@ export default function AdminPage() {
     const data = {
       shopId: form.get("shopId") as string,
       date: form.get("date") as string,
-      sliceType: form.get("sliceType") as string,
+      sliceType:
+        form.get("sliceType") === OTHER
+          ? ((form.get("otherStyle") as string) || "").trim() || OTHER
+          : (form.get("sliceType") as string),
       scoreOverall: Number(form.get("scoreOverall")),
       scoreDough: Number(form.get("scoreDough")),
       scoreSauce: Number(form.get("scoreSauce")),
@@ -247,10 +276,7 @@ export default function AdminPage() {
               </div>
               <div>
                 <label className="block text-sm font-medium mb-1">Style *</label>
-                <select name="sliceType" required defaultValue={editingVisit?.sliceType || ""} className={inputClass}>
-                  <option value="" disabled>Select style</option>
-                  {STYLES.map((s) => <option key={s} value={s}>{s}</option>)}
-                </select>
+                <StyleField initial={editingVisit?.sliceType || ""} className={inputClass} />
               </div>
             </div>
 

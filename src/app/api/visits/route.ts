@@ -1,5 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createVisit } from "@/lib/queries";
+import { createVisit, getAllVisits } from "@/lib/queries";
+
+// All visits, newest first (used by the admin "Recent Reviews" edit list)
+export async function GET() {
+  return NextResponse.json(await getAllVisits("recent"));
+}
 
 export async function POST(req: NextRequest) {
   const body = await req.json();
