@@ -15,31 +15,20 @@ const STYLES = ["New York", "Margherita", "Neapolitan", "Grandma"];
 const OTHER = "Other";
 
 /**
- * Style dropdown with an "Other" option. Picking Other reveals a text box for
- * the actual style (e.g. "Sicilian"); left blank, it saves as "Other".
- * A saved style that isn't in the list opens as Other with the name filled in.
+ * Style dropdown with an "Other" option (saved simply as "Other").
+ * If a slice being edited has a style that isn't in the list, that style is
+ * kept as an extra option so editing doesn't silently change it.
  * Remounts with the form (form has a key), so `initial` is re-read on each edit.
  */
 function StyleField({ initial, className }: { initial: string; className: string }) {
-  const isCustom = initial !== "" && !STYLES.includes(initial);
-  const [choice, setChoice] = useState(isCustom ? OTHER : initial);
+  const known = [...STYLES, OTHER];
+  const extra = initial !== "" && !known.includes(initial) ? initial : null;
   return (
-    <>
-      <select name="sliceType" required value={choice} onChange={(e) => setChoice(e.target.value)} className={className}>
-        <option value="" disabled>Select style</option>
-        {STYLES.map((s) => <option key={s} value={s}>{s}</option>)}
-        <option value={OTHER}>Other</option>
-      </select>
-      {choice === OTHER && (
-        <input
-          name="otherStyle"
-          defaultValue={isCustom && initial !== OTHER ? initial : ""}
-          placeholder="What style? (e.g. Sicilian)"
-          className={`${className} mt-2`}
-          autoFocus
-        />
-      )}
-    </>
+    <select name="sliceType" required defaultValue={initial} className={className}>
+      <option value="" disabled>Select style</option>
+      {known.map((s) => <option key={s} value={s}>{s}</option>)}
+      {extra && <option value={extra}>{extra}</option>}
+    </select>
   );
 }
 
@@ -138,10 +127,7 @@ export default function AdminPage() {
     const data = {
       shopId: form.get("shopId") as string,
       date: form.get("date") as string,
-      sliceType:
-        form.get("sliceType") === OTHER
-          ? ((form.get("otherStyle") as string) || "").trim() || OTHER
-          : (form.get("sliceType") as string),
+      sliceType: form.get("sliceType") as string,
       scoreOverall: Number(form.get("scoreOverall")),
       scoreDough: Number(form.get("scoreDough")),
       scoreSauce: Number(form.get("scoreSauce")),
